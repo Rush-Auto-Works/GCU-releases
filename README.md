@@ -10,6 +10,7 @@ The current unit is the **GCU Mk3**, the third-generation GCU. The rest of this 
 
 | Version | Released | For | Download | Notes |
 |---|---|---|---|---|
+| [5.1.3](../../releases/tag/v5.1.3) | December 2026 | GCU Mk3 | [rush_GCU_5.1.3.zip](../../releases/download/v5.1.3/rush_GCU_5.1.3.zip) | [What changed](CHANGELOG.md#513--december-2026) |
 | [5.1.2](../../releases/tag/v5.1.2) | November 2026 | GCU Mk3 | [rush_GCU_5.1.2.zip](../../releases/download/v5.1.2/rush_GCU_5.1.2.zip) | [What changed](CHANGELOG.md#512--november-2026) |
 | [5.1.1](../../releases/tag/v5.1.1) | November 2026 | Internal development build, not released to owners. Its changes ship in 5.1.2. | | [What changed](CHANGELOG.md#511--november-2026-internal-development-build) |
 | [5.1.0](../../releases/tag/v5.1.0) | October 2026 | Internal development build, not released to owners. Its changes ship in 5.1.2. | | [What changed](CHANGELOG.md#510--october-2026-internal-development-build) |
@@ -71,7 +72,7 @@ The **Firmware** column says which release a feature arrives in. Features marked
 | Money-shift protection | Works out the RPM a downshift would land on, and refuses the shift if it would over-rev the engine. The dash shows why. | 5.0 |
 | Missed-shift retry | Retries a 1-2 or 2-1 shift that lands in neutral. Needs a working gear-position sensor. | 5.0 |
 | Auto-downshift | Optional. Hold the down paddle and the gearbox walks down one gear at a time, as fast as money-shift protection allows. Stops at 2nd, and letting go of the paddle stops it. CAN cars only. | 5.0 |
-| Shift lockout at a standstill | At idle, stopped, with the throttle closed, the paddles are refused so a bumped paddle can't put the car in gear. With a working clutch switch, pull the clutch to shift. On any car, hold N and pull a paddle to leave neutral, or pull the paddles three times quickly to turn it off until the next power cycle. On by default, CAN cars only. | 5.1.1 |
+| Shift lockout at a standstill | At idle, stopped, with the throttle closed, the paddles are refused so a bumped paddle can't put the car in gear. With a working clutch switch, pull the clutch to shift. On any car, hold N and pull a paddle to leave neutral, or pull the paddles three times quickly to turn it off until the next power cycle. Off by default from 5.1.3 (turn on in Settings > Shift lockout at idle), CAN cars only. | 5.1.1 |
 | Per-gear shift trims | A separate timing trim for each gear change, so one stubborn shift can be adjusted without touching the rest. | 5.1.2 |
 
 ### Air system
