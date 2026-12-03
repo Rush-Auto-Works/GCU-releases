@@ -2,6 +2,47 @@
 
 Release notes for the Rush SR Gear Control Unit firmware. This file is the source of truth for version history; the [owner's manual GCU pages](https://manual.rush.sr/maintenance/electronics-and-wiring/gcu/README) mirror it.
 
+## 5.1.3 — December 2026
+
+5.1.3 adds support for the GCU 3.1 board alongside the V3 Feather from a single CAN firmware image, turns shift lockout at idle off by default, and migrates saved 5.0.0 70/90 psi tank bands to the 85/105 psi factory band automatically on first boot. It also adds a 3-second post-boot compressor holdoff, CAN bus-off recovery, flash health and shift confirmation-time logging, updated RaceStudio 3 CAN channels, and a round of GCU Utility flashing, connection, Settings, and Logs fixes. The release download no longer carries the diagnostic firmware build. Install it on any CAN GCU Mk3 (V3 Feather or GCU 3.1).
+
+### GCU 3.1 board support
+
+- One CAN firmware image now runs on both the V3 Feather and the GCU 3.1 board. At boot the firmware reads its own bootloader (`GET_VERSION` reports `board=gcu3` or `board=gcu31`) and selects that board's gear-position table, tank pressure curve (`psi = 0.165424*adc - 18.833` on GCU 3.1), fault ceiling, and GSS output gain (`1.5027` on GCU 3.1, `1.42` on V3).
+- Added per-board two-point tank calibration (`tank_cal_adc_lo`, `tank_cal_psi_lo`, `tank_cal_adc_hi`, `tank_cal_psi_hi`, dev tier) and per-car gear-position band centres (`gp_cal_n`, `gp_cal_1` to `gp_cal_6`, dev tier) plus optional compressor-ripple averaging (`gp_comp_filter_ms`, off by default).
+
+### Shifting, compressor, and settings
+
+- Shift lockout at idle is now off by default, including on cars that saved settings on 5.1.x. To use it, turn it on in Settings > Shift lockout at idle and save.
+- The 70/90 psi tank band saved on 5.0.0 now follows the 85/105 psi factory band on upgrade. Custom bands carry over. Settings saves now use version 3 sparse format storing overrides and hardware facts.
+- The compressor now waits 3 seconds after boot before an automatic start so inrush right after a reset cannot bounce the board into the bootloader, and automatic refill stays available across the 49-day clock rollover.
+- `tank_min_psi` and `tank_max_psi` now always maintain at least 5 psi of hysteresis.
+- Gear detection: when a compressor-droop dispute latches during the 200 ms post-shift gear hold, the GCU cancels that hold immediately so the live reading is exposed right away. A droop dispute also clears after 9 ms of steady polls instead of stalling indefinitely in a detent gap, and gear readings inside back-to-back shifts no longer lag behind the drum.
+- Paddle: a quick tap that starts and ends during a blocking flash log flush now dispatches once instead of being dropped.
+- A 1-2 or 2-1 shift whose drum bounces out of target with no retry left now records `Post-shift bounce` and skips countershift; neutral search failures on lost gear source end as failed neutral shifts; closed-loop timeout is floored at the confirmation window at full tank; and serial `SHIFT_UP`/`SHIFT_DOWN` obey shift lockout and return `ERR SHIFT_BLOCKED` on gate refusal.
+- `SAVE_CONSTS` writes the hardware record first and still writes the settings file if the hardware record write fails; `RESET_CONSTS` preserves hardware facts saved in the current session even when `/settings/hardware` could not be read at boot.
+- Bench overrides (`GSS`, `WSS`, `COMPRESSOR`) are rejected during a shift (`ERR SHIFT_IN_PROGRESS`) and restored automatically when Access Mode locks.
+
+### Dash, CAN, and logging
+
+- CAN now recovers cleanly from bus-off without re-triggering a reset loop, keeps the newest frames after a loop stall, and guards against oversize frame lengths.
+- Flash logs now include periodic and change-triggered `HEALTH` records (EMI, bus-off, CAN error, ghost, and double-press counters), the reset cause (`rc=`) on `BOOT` records, and `cf:<ms>` closed-loop confirmation times on `SHIFT_OK_UP` and `SHIFT_OK_DOWN` records.
+- Flash log queues now drain in the background when RPM is absent or stale, and session resume past boot 100 uses a compact byte-offset form so transfers never fail with `ERR CMD_TOO_LONG`.
+- The RaceStudio 3 GCU protocol file (`.xc1`) now includes every signal added in 5.1.2: gear sensor fault, closed-loop lost and back-to-back failed shift alarms, and the session fuel total on `0x706`.
+
+### GCU Utility
+
+- The release download no longer includes the diagnostic firmware build, and every firmware picker in the public Utility offers and accepts only public firmware.
+- Before writing firmware, the Utility reads the bootloader's USB identity, stops on a mismatched board before erasing anything, checks the reported `board=` after flash, and offers `Flash anyway` when a pre-flight check stops the update (still blocking while the engine is running or shifting).
+- Connection state and port ownership now have a single owner: status updates immediately without lagging a tick, nothing can open or probe serial ports (including Windows multi-port scanning) while an update holds the port, dead links during post-flash version checks redial cleanly and time out after 30 seconds instead of hanging, and write errors during connect report immediately.
+- Settings: fixed an infinite layout freeze when the table is wider than the window (such as with large fonts), lowered the minimum window height to 1200x640 with work-area clamping so the status and action bars stay visible on 1280x720 screens, added a Show in table jump on the temporary-changes banner, and updated the engine-running refusal banner in place on the Update page.
+- Logs: sessions and Safety & Fault History now default to newest first with clickable Date/Name/Severity/Size sorting; session imports persist `vmax_mph` for the Clean Up top-speed rule, use exclusive slot commits to protect existing files, repair torn pairs while preserving notes/titles/history, and classify live capture shift failures accurately.
+
+### For developers
+
+- Upgraded the native simulator to run the production control loop with continuous gearbox physics, watchdog and CAN fault injection, calibrated field plants, every-tick safety invariants, a Suzuki CAN DBC wire oracle, and PR/release chaos soak gating.
+- Added log replay and private car-data ingest tooling, a two-Feather HIL bench soak harness in `tools/bench/`, `tools/build_xc1.py add-channel`, named screenshot profiles for manual tutorials, and updated the bundled `reading-gcu-logs` skill for 5.1.3 records and GCU 3.1 hardware.
+
 ## 5.1.2 — November 2026
 
 5.1.2 fixes 2-1 downshifts that timed out while the compressor ran, on cars whose compressor still grounds through the stock harness. It also adds per-gear shift timing trims, three shift-health alarms for the dash, and a session fuel total that survives a brownout, plus a round of GCU Utility fixes. It is the first release since 5.0.0 on the public download page, so it also carries everything in [5.1.1](https://github.com/Rush-Auto-Works/GCU-releases/releases/tag/v5.1.1) and [5.1.0](https://github.com/Rush-Auto-Works/GCU-releases/releases/tag/v5.1.0), which were internal development builds (the GCU Utility, shift lockout, the compressor watchdog and the rest). Install it on any GCU Mk3.
