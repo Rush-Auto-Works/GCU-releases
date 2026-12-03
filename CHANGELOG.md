@@ -4,12 +4,7 @@ Release notes for the Rush SR Gear Control Unit firmware. This file is the sourc
 
 ## 5.1.3 — December 2026
 
-5.1.3 adds support for the GCU 3.1 board alongside the V3 Feather from a single CAN firmware image, turns shift lockout at idle off by default, and migrates saved 5.0.0 70/90 psi tank bands to the 85/105 psi factory band automatically on first boot. It also adds a 3-second post-boot compressor holdoff, CAN bus-off recovery, flash health and shift confirmation-time logging, updated RaceStudio 3 CAN channels, and a round of GCU Utility flashing, connection, Settings, and Logs fixes. The release download no longer carries the diagnostic firmware build. Install it on any CAN GCU Mk3 (V3 Feather or GCU 3.1).
-
-### GCU 3.1 board support
-
-- One CAN firmware image now runs on both the V3 Feather and the GCU 3.1 board. At boot the firmware reads its own bootloader (`GET_VERSION` reports `board=gcu3` or `board=gcu31`) and selects that board's gear-position table, tank pressure curve (`psi = 0.165424*adc - 18.833` on GCU 3.1), fault ceiling, and GSS output gain (`1.5027` on GCU 3.1, `1.42` on V3).
-- Added per-board two-point tank calibration (`tank_cal_adc_lo`, `tank_cal_psi_lo`, `tank_cal_adc_hi`, `tank_cal_psi_hi`, dev tier) and per-car gear-position band centres (`gp_cal_n`, `gp_cal_1` to `gp_cal_6`, dev tier) plus optional compressor-ripple averaging (`gp_comp_filter_ms`, off by default).
+5.1.3 turns shift lockout at idle off by default and migrates saved 5.0.0 70/90 psi tank bands to the 85/105 psi factory band automatically on first boot. It also adds a 3-second post-boot compressor holdoff, CAN bus-off recovery, flash health and shift confirmation-time logging, updated RaceStudio 3 CAN channels, and a round of GCU Utility flashing, connection, Settings, and Logs fixes. Install it on any CAN GCU Mk3.
 
 ### Shifting, compressor, and settings
 
@@ -32,8 +27,7 @@ Release notes for the Rush SR Gear Control Unit firmware. This file is the sourc
 
 ### GCU Utility
 
-- The release download no longer includes the diagnostic firmware build, and every firmware picker in the public Utility offers and accepts only public firmware.
-- Before writing firmware, the Utility reads the bootloader's USB identity, stops on a mismatched board before erasing anything, checks the reported `board=` after flash, and offers `Flash anyway` when a pre-flight check stops the update (still blocking while the engine is running or shifting).
+- Pre-flash verification checks hardware identity before erasing anything and offers `Flash anyway` when a pre-flight check stops the update (still blocking while the engine is running or shifting).
 - Connection state and port ownership now have a single owner: status updates immediately without lagging a tick, nothing can open or probe serial ports (including Windows multi-port scanning) while an update holds the port, dead links during post-flash version checks redial cleanly and time out after 30 seconds instead of hanging, and write errors during connect report immediately.
 - Settings: fixed an infinite layout freeze when the table is wider than the window (such as with large fonts), lowered the minimum window height to 1200x640 with work-area clamping so the status and action bars stay visible on 1280x720 screens, added a Show in table jump on the temporary-changes banner, and updated the engine-running refusal banner in place on the Update page.
 - Logs: sessions and Safety & Fault History now default to newest first with clickable Date/Name/Severity/Size sorting; session imports persist `vmax_mph` for the Clean Up top-speed rule, use exclusive slot commits to protect existing files, repair torn pairs while preserving notes/titles/history, and classify live capture shift failures accurately.
@@ -41,7 +35,7 @@ Release notes for the Rush SR Gear Control Unit firmware. This file is the sourc
 ### For developers
 
 - Upgraded the native simulator to run the production control loop with continuous gearbox physics, watchdog and CAN fault injection, calibrated field plants, every-tick safety invariants, a Suzuki CAN DBC wire oracle, and PR/release chaos soak gating.
-- Added log replay and private car-data ingest tooling, a two-Feather HIL bench soak harness in `tools/bench/`, `tools/build_xc1.py add-channel`, named screenshot profiles for manual tutorials, and updated the bundled `reading-gcu-logs` skill for 5.1.3 records and GCU 3.1 hardware.
+- Added log replay and private car-data ingest tooling, `tools/build_xc1.py add-channel`, named screenshot profiles for manual tutorials, and updated the bundled `reading-gcu-logs` skill for 5.1.3 records.
 
 ## 5.1.2 — November 2026
 
@@ -192,7 +186,7 @@ Two changes need you to act. A car that has ever saved its settings keeps the ol
 ### GCU Utility: install, connect and update firmware
 
 - The GCU Utility is one desktop app with six pages: Overview, Update Firmware, Live Data, Logs, Settings and Advanced. It ships for macOS and Windows, opens on Overview, connects by itself when exactly one GCU is attached, and offers a device menu when there are several. Help opens the GCU owner's manual, and nothing in the package needs Python. The old classic GCU Firmware Flasher window and its serial console are gone. A Raw Log window (Window, Raw Log on macOS; View, Raw Log on Windows) lists every command sent, every line received and every connection event, so a failed connect shows why.
-- Update Firmware flashes a connected GCU, or a port with no GCU answer. It is refused while the engine runs or a shift is in progress, and your sessions, settings and identity are kept. The page shows the version written next to the version the GCU reports, and a board with no vehicle identity gets a warning instead of a failure. A refusal always says what happened and what to do next. Return to Production Firmware puts a car back on its matching public or developer build after a diagnostic build. A CAN GCU on public 5.0.0 updates to 5.1 in one step. Assign identity writes in one click: it opens write access, writes the identity, closes access again and tells you what the board was left with.
+- Update Firmware flashes a connected GCU, or a port with no GCU answer. It is refused while the engine runs or a shift is in progress, and your sessions, settings and identity are kept. The page shows the version written next to the version the GCU reports, and a board with no vehicle identity gets a warning instead of a failure. A refusal always says what happened and what to do next. A CAN GCU on public 5.0.0 updates to 5.1 in one step. Assign identity writes in one click: it opens write access, writes the identity, closes access again and tells you what the board was left with.
 - A GCU on 5.0.0 or 5.0.1 connects, and a page that needs newer firmware says so with an Update Firmware button. A failed connect says what it found, offers Update Firmware, and lets go of the port so Retry works.
 - Flashing is sturdier. The Utility waits 3 s after the bootloader appears before it starts, because starting within 500 ms made the write die mid-way on a test Feather. A write that hangs for 30 s is stopped, retried once, then reported with Retry and a window that can still be closed. On macOS the Utility bundles a native arm64 upstream bossac, which verifies again on macOS 27 and shows no Rosetta warning, and it refuses the Arduino fork of bossac that fails verify. On Windows it handles folder names outside the system code page, and the first connect no longer fails with `handshake failed: GET_MODE: timeout`, because the Utility waits 1.5 s after opening a COM port. Refreshing the port list is instant instead of taking about 10 s. The session list on a GCU with many sessions is no longer cut short by serial buffering, and a large log download keeps going while lines keep arriving.
 
