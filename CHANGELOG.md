@@ -2,6 +2,29 @@
 
 Release notes for the Rush SR Gear Control Unit firmware. This file is the source of truth for version history; the [owner's manual GCU pages](https://manual.rush.sr/maintenance/electronics-and-wiring/gcu/README) mirror it.
 
+## 5.1.4 — December 2026
+
+5.1.4 is a reliability and GCU Utility maintenance release. It keeps full-tank closed-loop shift timeouts above the settle window, fixes 1-2 misshift retries, auto-downshift re-pulls, serial/watchdog stalls, and RaceStudio 3 session-fuel channel scaling, renames the compressor-ground setting to `compressor_gnd_bat` with automatic migration, and fixes GCU Utility flash retry, session log resume, and timeout reporting. Install it on any CAN GCU Mk3.
+
+### Shifting, compressor, and settings
+
+- Renamed `relay_flyback_installed` ("Compressor wiring fixed") to `compressor_gnd_bat` to match what the wiring modification does (running the compressor ground straight to the battery). Existing `/settings/hardware` and `/settings/consts` files saved under `relay_flyback_installed` migrate automatically on boot, rolling back to 5.1.0-5.1.3 preserves the setting cleanly without rejecting `compressor_gnd_bat`, and the Utility resolves labels, descriptions, and Restore Factory Settings for 5.1.0-5.1.3 boards.
+- Kept the closed-loop shift timeout at or above `shift_length_mid * closed_loop_timeout_mult` (187 ms at defaults) at high tank pressure (90-105+ psi) unless a negative pairing trim is set, preventing false timeouts on full-tank shifts that land inside the settle dwell.
+- Fixed 1-2 misshift retry pulses so they transition directly without false timeouts, dead stalls, or re-entering post-shift validation, and cleared mid-dwell gear confirmations on a gear-sensor fault.
+- Fixed auto-downshift re-pulls after a frozen walk, cleared stale gear-sensor filter samples on faults, long dips, and compressor relay edges, and wired `debounce_ms`, `dynamic_shift_timing`, and `closed_loop` so runtime changes apply cleanly without triggering false gear-sensor faults.
+- Refused `LOG_STATS` during a shift or while the engine is running, kept `DUMP_STATUS` and `GET_MANIFEST` served mid-shift as RAM-only reads, capped serial wait responses to one 5 ms budget per batch while running or shifting, and fed the watchdog across `SESSION_GET` chunks, sparse session gaps, and large exception logs.
+
+### Dash, CAN, and logging
+
+- Fixed the 0x706 `FUEL` channel scaling in the checked-in RaceStudio 3 GCU protocol (`.xc1`) and kept `CANUserConv/MapPunti` aligned with `SENS/ConvFunc` in `tools/build_xc1.py add-channel --scale`.
+- Guarded shift-trace ring consumption to `SHIFT_TRACE` records.
+
+### GCU Utility
+
+- Fixed failed firmware flashes re-arming auto-reconnect onto the bootloader port, and made Retry close any open serial connection regardless of port name.
+- Fixed session log Retry looping on pre-5.1.3 firmware past boot 100/1000 when `ERR SESSION_GET resume key mismatch` is returned for a short-form resume request.
+- Preserved empty verdict lines on serial command timeouts so update and discard flows report a timeout instead of a device refusal.
+
 ## 5.1.3 — December 2026
 
 5.1.3 turns shift lockout at idle off by default and migrates saved 5.0.0 70/90 psi tank bands to the 85/105 psi factory band automatically on first boot. It also adds a 3-second post-boot compressor holdoff, CAN bus-off recovery, flash health and shift confirmation-time logging, updated RaceStudio 3 CAN channels, and a round of GCU Utility flashing, connection, Settings, and Logs fixes. Install it on any CAN GCU Mk3.
