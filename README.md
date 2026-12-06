@@ -10,6 +10,7 @@ The current unit is the **GCU Mk3**, the third-generation GCU. The rest of this 
 
 | Version | Released | For | Download | Notes |
 |---|---|---|---|---|
+| [5.1.4](../../releases/tag/v5.1.4) | December 2026 | GCU Mk3 | [rush_GCU_5.1.4.zip](../../releases/download/v5.1.4/rush_GCU_5.1.4.zip) | [What changed](CHANGELOG.md#514--december-2026) |
 | [5.1.3](../../releases/tag/v5.1.3) | December 2026 | GCU Mk3 | [rush_GCU_5.1.3.zip](../../releases/download/v5.1.3/rush_GCU_5.1.3.zip) | [What changed](CHANGELOG.md#513--december-2026) |
 | [5.1.2](../../releases/tag/v5.1.2) | November 2026 | GCU Mk3 | [rush_GCU_5.1.2.zip](../../releases/download/v5.1.2/rush_GCU_5.1.2.zip) | [What changed](CHANGELOG.md#512--november-2026) |
 | [5.1.1](../../releases/tag/v5.1.1) | November 2026 | Internal development build, not released to owners. Its changes ship in 5.1.2. | | [What changed](CHANGELOG.md#511--november-2026-internal-development-build) |
@@ -81,7 +82,7 @@ The **Firmware** column says which release a feature arrives in. Features marked
 |---|---|---|
 | Compressor control | Keeps the tank between a cut-in and a cut-out pressure. You can change both. | 5.0 |
 | Compressor watchdog | If a refill stops building pressure or the tank sensor reads garbage, shuts the compressor off and keeps it off. The fault is logged and sent to the dash. A power cycle clears it. | 5.1 |
-| Compressor wiring setting | A running compressor can pull the gear-position reading low, and the GCU corrects for that by default. If your shift harness runs the compressor ground straight to the battery, set `relay_flyback_installed` to 1 to turn the correction off. It survives firmware updates and Restore Factory Settings. | 5.1 |
+| Compressor wiring setting | A running compressor can pull the gear-position reading low, and the GCU corrects for that by default. If your shift harness runs the compressor ground straight to the battery, set `compressor_gnd_bat` to 1 (`relay_flyback_installed` on 5.1.0-5.1.3) to turn the correction off. It survives firmware updates and Restore Factory Settings. | 5.1 |
 
 ### Logging and data
 
